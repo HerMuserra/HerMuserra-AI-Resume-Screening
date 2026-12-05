@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+*.db
+storage/uploads/*
+storage/reports/*
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Generated test outputs
+candidate-comparison.csv
+candidate-evaluation.pdf
+resume-analysis.pdf
+screening.json
+
+storage/
