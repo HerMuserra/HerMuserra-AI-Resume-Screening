@@ -449,6 +449,13 @@ function Analyzer() {
   const [uploadNotice, setUploadNotice] = useState("");
   const [analysis, setAnalysis] = useState<any>(null);
   const [reporting, setReporting] = useState(false);
+  const canAnalyze = Boolean(
+    resume?.status === "ready" &&
+    resume.text.trim() &&
+    jobText.trim() &&
+    !loading &&
+    !uploading
+  );
 
   useEffect(() => {
     const onUploadError = (event: Event) => setError((event as CustomEvent<string>).detail);
@@ -591,8 +598,8 @@ function Analyzer() {
             {jobFile && <div className="file-ready compact-file"><div className="file-ready-icon"><FileText size={18} /></div><div className="file-ready-copy"><strong>{jobFile}</strong><span>Job description loaded</span></div><button type="button" className="icon-action" onClick={() => { setJobFile(""); setJobText(""); }} aria-label="Remove job description"><X size={17} /></button></div>}
             <label className="field description-field"><span>Job description <small>Paste text or edit extracted text</small></span><textarea className="text-input text-area" placeholder="Include responsibilities, required skills, and qualifications…" value={jobText} onChange={(event) => { setJobText(event.target.value); setJobFile(""); }} /></label>
             <div className="analyzer-submit-row">
-              <button className={`button button-primary ${loading ? "is-loading" : ""}`} disabled={loading || uploading !== "" || resume?.status !== "ready"} type="submit">
-                {loading ? <><LoaderCircle className="spin" size={17} /> Reading your alignment…</> : <>Analyze this resume <ArrowRight size={17} /></>}
+              <button className={`button button-primary ${loading ? "is-loading" : ""}`} disabled={!canAnalyze} type="submit">
+                {loading ? <><LoaderCircle className="spin" size={17} /> Reading your alignment…</> : <><span className="analyzer-submit-label">Analyze this resume</span><ArrowRight size={17} /></>}
               </button>
               <p className="form-footnote">A match score is an alignment indicator, not a hiring prediction.</p>
             </div>

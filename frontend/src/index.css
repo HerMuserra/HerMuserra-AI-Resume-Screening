@@ -299,7 +299,7 @@ a { color: inherit; text-decoration: none; }
 .button:active:not(:disabled) { transform: translateY(0) scale(.98); }
 .button-primary { background: linear-gradient(135deg, #1d4f8f, #10284a); color: white; box-shadow: 0 10px 24px rgba(16,40,74,.16); }
 .button-primary:hover:not(:disabled) { background: #183b69; box-shadow: 0 14px 28px rgba(16,40,74,.22); }
-.button-primary:disabled { opacity: .55; box-shadow: none; }
+.button-primary:disabled:not(.is-loading) { background: #e5eaf1; color: #708096; opacity: 1; box-shadow: none; }
 .button-secondary { border-color: #dbe4ef; background: white; color: #3c536f; box-shadow: var(--shadow-sm); }
 .button-secondary:hover:not(:disabled) { border-color: #bdcad9; background: #f7faff; }
 .button-quiet { min-height: 48px; border: 0; background: transparent; color: var(--navy); box-shadow: none; }
@@ -364,6 +364,14 @@ a { color: inherit; text-decoration: none; }
 .aside-checks span { display: flex; align-items: center; gap: 8px; color: #5d6f85; font-size: 13px; }
 .aside-checks svg { color: var(--green); }
 .analyzer-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }
+.analyzer-submit-row .button {
+  flex: 0 0 auto;
+  min-width: 226px;
+  padding-inline: 20px;
+  white-space: nowrap;
+  transition-property: transform, box-shadow, border-color;
+}
+.analyzer-submit-row .button svg { flex: 0 0 auto; }
 .form-footnote { max-width: 330px; margin: 10px 0 0; color: #8794a5; font-size: 12px; line-height: 1.55; text-align: right; }
 
 .results-topline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
