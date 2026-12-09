@@ -10,6 +10,7 @@ import {
   ClipboardList, Download, FileCheck2, FileText,
   LoaderCircle, Menu, Search, ShieldCheck, Sparkles, Upload, Users, X,
 } from "lucide-react";
+import { BrandLockup } from "./components/Brand";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 type UploadedResume = { file: File; text: string; status: "uploading" | "ready" | "error" } | null;
@@ -102,8 +103,7 @@ function PageFrame({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand" aria-label="Rizzumé home" onClick={() => setMenuOpen(false)}>
-            <span className="brand-mark">R</span>
-            <span className="brand-name">RIZZUMÉ</span>
+            <BrandLockup />
           </Link>
           <button className="mobile-menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-label="Toggle navigation" aria-expanded={menuOpen}>
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -121,17 +121,20 @@ function PageFrame({ children }: { children: ReactNode }) {
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={location.pathname}
-          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
         >
           {children}
         </motion.main>
       </AnimatePresence>
       <footer className="site-footer">
         <div className="footer-inner">
-          <Link to="/" className="footer-brand">RIZZUMÉ <span>by HerMuserra</span></Link>
+          <Link to="/" className="footer-brand" aria-label="Rizzumé by HerMuserra">
+            <BrandLockup />
+            <span className="footer-credit">by HerMuserra</span>
+          </Link>
           <p>Evidence-led tools for clearer career decisions.</p>
         </div>
       </footer>
@@ -256,14 +259,21 @@ function fileTypeLabel(file: File) {
 }
 
 function FormSection({ number, title, detail, children }: { number: string; title: string; detail?: string; children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
   return (
-    <section className="form-section">
+    <motion.section
+      className="form-section"
+      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: .12 }}
+      transition={{ duration: reduceMotion ? 0 : .42, delay: reduceMotion ? 0 : (Number(number) - 1) * .06 }}
+    >
       <div className="form-section-heading">
         <span className="step-number">{number}</span>
         <div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>
       </div>
       {children}
-    </section>
+    </motion.section>
   );
 }
 
@@ -338,13 +348,13 @@ function Home() {
           <h2>Two ways to move forward.</h2>
           <p>Choose the workflow that fits your work. Both are grounded in the same transparent evaluation engine.</p>
         </div>
-        <motion.button className="pathway pathway-seeker" onClick={() => navigate("/analyze")} whileHover={reduceMotion ? undefined : { y: -6, scale: 1.012 }} whileTap={reduceMotion ? undefined : { scale: .985 }} transition={{ duration: .22 }}>
+        <motion.button className="pathway pathway-seeker" onClick={() => navigate("/analyze")} initial={reduceMotion ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .28 }} whileHover={reduceMotion ? undefined : { y: -6, scale: 1.012, transition: { duration: .22 } }} whileTap={reduceMotion ? undefined : { scale: .985, transition: { duration: .12 } }} transition={{ duration: reduceMotion ? 0 : .42, delay: reduceMotion ? 0 : .06 }}>
           <span className="pathway-index">01 / FOR JOB SEEKERS</span>
           <span className="pathway-title">Resume Analyzer</span>
           <span className="pathway-description">See what your resume demonstrates, where the gaps are, and how to make relevant experience easier to find.</span>
           <span className="pathway-cta">Check my alignment <ArrowRight size={18} /></span>
         </motion.button>
-        <motion.button className="pathway pathway-recruiter" onClick={() => navigate("/screen")} whileHover={reduceMotion ? undefined : { y: -6, scale: 1.012 }} whileTap={reduceMotion ? undefined : { scale: .985 }} transition={{ duration: .22, delay: .04 }}>
+        <motion.button className="pathway pathway-recruiter" onClick={() => navigate("/screen")} initial={reduceMotion ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .28 }} whileHover={reduceMotion ? undefined : { y: -6, scale: 1.012, transition: { duration: .22 } }} whileTap={reduceMotion ? undefined : { scale: .985, transition: { duration: .12 } }} transition={{ duration: reduceMotion ? 0 : .42, delay: reduceMotion ? 0 : .13 }}>
           <span className="pathway-index">02 / FOR RECRUITERS</span>
           <span className="pathway-title">Resume Screener</span>
           <span className="pathway-description">Compare multiple candidates against one job description using configurable criteria and resume evidence.</span>
@@ -363,7 +373,7 @@ function Home() {
   );
 }
 
-function SkillGroup({ title, items, tone }: { title: string; items: string[]; tone: "match" | "gap" | "preferred" }) {
+function SkillGroup({ title, items, tone, delay = 0 }: { title: string; items: string[]; tone: "match" | "gap" | "preferred"; delay?: number }) {
   const labels = { match: "Demonstrated", gap: "Not demonstrated", preferred: "Preferred gap" };
   const reduceMotion = useReducedMotion();
   return (
@@ -372,7 +382,7 @@ function SkillGroup({ title, items, tone }: { title: string; items: string[]; to
       initial={reduceMotion ? false : { opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: .35 }}
-      transition={{ duration: reduceMotion ? 0 : .38 }}
+      transition={{ duration: reduceMotion ? 0 : .38, delay: reduceMotion ? 0 : delay }}
       layout
     >
       <div className="skill-group-heading"><span>{title}</span><small>{labels[tone]}</small></div>
@@ -402,7 +412,7 @@ function ScoreSummary({ result }: { result: any }) {
             <motion.circle
               className="gauge-value"
               cx="56" cy="56" r="48"
-              initial={{ strokeDashoffset: 301.59 }}
+              initial={reduceMotion ? false : { strokeDashoffset: 301.59 }}
               animate={{ strokeDashoffset: 301.59 * (1 - Math.max(0, Math.min(100, Number(result.overall_score) || 0)) / 100) }}
               transition={{ duration: reduceMotion ? 0 : 1.25, ease: [.22, 1, .36, 1] }}
             />
@@ -414,8 +424,8 @@ function ScoreSummary({ result }: { result: any }) {
       </div>
       <div className="score-breakdown">
         <div className="score-breakdown-title">Category breakdown</div>
-        {Object.entries(result.category_scores || {}).map(([key, value]) => (
-          <motion.div className="score-row" key={key} initial={reduceMotion ? false : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : .38, delay: reduceMotion ? 0 : .12 }}>
+        {Object.entries(result.category_scores || {}).map(([key, value], index) => (
+          <motion.div className="score-row" key={key} initial={reduceMotion ? false : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : .38, delay: reduceMotion ? 0 : .08 + Math.min(index, 4) * .055 }}>
             <span>{key.replaceAll("_", " ")}</span>
             <div className="score-track"><i style={{ width: `${Math.min(100, Number(value))}%` }} /></div>
             <b>{String(value)}%</b>
@@ -520,9 +530,9 @@ function Analyzer() {
         <section className="results-section">
           <div className="section-title-row"><div><Eyebrow>SKILLS AT A GLANCE</Eyebrow><h2>What the resume shows</h2></div></div>
           <div className="skills-board">
-            <SkillGroup title="Matched skills" items={result.matched_skills} tone="match" />
-            <SkillGroup title="Missing required" items={result.missing_skills} tone="gap" />
-            <SkillGroup title="Missing preferred" items={result.missing_preferred_skills} tone="preferred" />
+            <SkillGroup title="Matched skills" items={result.matched_skills} tone="match" delay={0} />
+            <SkillGroup title="Missing required" items={result.missing_skills} tone="gap" delay={.07} />
+            <SkillGroup title="Missing preferred" items={result.missing_preferred_skills} tone="preferred" delay={.14} />
           </div>
           {result.partially_matched_skills?.length > 0 && <div className="partial-note"><strong>Possible supporting mentions:</strong> {result.partially_matched_skills.join(", ")}</div>}
         </section>
@@ -581,7 +591,7 @@ function Analyzer() {
             {jobFile && <div className="file-ready compact-file"><div className="file-ready-icon"><FileText size={18} /></div><div className="file-ready-copy"><strong>{jobFile}</strong><span>Job description loaded</span></div><button type="button" className="icon-action" onClick={() => { setJobFile(""); setJobText(""); }} aria-label="Remove job description"><X size={17} /></button></div>}
             <label className="field description-field"><span>Job description <small>Paste text or edit extracted text</small></span><textarea className="text-input text-area" placeholder="Include responsibilities, required skills, and qualifications…" value={jobText} onChange={(event) => { setJobText(event.target.value); setJobFile(""); }} /></label>
             <div className="analyzer-submit-row">
-              <button className="button button-primary" disabled={loading || uploading !== "" || resume?.status !== "ready"} type="submit">
+              <button className={`button button-primary ${loading ? "is-loading" : ""}`} disabled={loading || uploading !== "" || resume?.status !== "ready"} type="submit">
                 {loading ? <><LoaderCircle className="spin" size={17} /> Reading your alignment…</> : <>Analyze this resume <ArrowRight size={17} /></>}
               </button>
               <p className="form-footnote">A match score is an alignment indicator, not a hiring prediction.</p>
@@ -618,6 +628,7 @@ function Screener() {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [reporting, setReporting] = useState(false);
+  const reduceMotion = useReducedMotion();
   const totalWeight = Object.values(weights).reduce((sum, value) => sum + value, 0);
 
   useEffect(() => {
@@ -691,7 +702,23 @@ function Screener() {
     return (
       <div className="workspace-page wide-page">
         <div className="results-topline"><button className="back-link" onClick={() => setScreen(null)}><ArrowLeft size={16} /> Back to screening setup</button>
-          <div className="inline-actions"><button className="button button-secondary" disabled={reporting || !candidates.length} onClick={exportPdf}>{reporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}Candidate PDF</button><button className="button button-secondary" onClick={() => downloadReport("/api/report/json", screen, "screening.json").catch((reason) => setError(reason.message))}><Download size={16} /> JSON</button><button className="button button-primary" onClick={() => downloadReport("/api/report/csv", screen, "candidate-comparison.csv").catch((reason) => setError(reason.message))}><Download size={16} /> Export CSV</button></div>
+          <div className="inline-actions">
+            <button className="button button-secondary export-action" aria-label={reporting ? "Preparing Candidate PDF" : "Download Candidate PDF"} disabled={reporting || !candidates.length} onClick={exportPdf}>
+              {reporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
+              <span className="export-label-full">{reporting ? "Preparing report" : "Candidate PDF"}</span>
+              <span className="export-label-compact">PDF</span>
+            </button>
+            <button className="button button-secondary export-action" aria-label="Download JSON" onClick={() => downloadReport("/api/report/json", screen, "screening.json").catch((reason) => setError(reason.message))}>
+              <Download size={16} />
+              <span className="export-label-full">JSON</span>
+              <span className="export-label-compact">JSON</span>
+            </button>
+            <button className="button button-primary export-action" aria-label="Export CSV" onClick={() => downloadReport("/api/report/csv", screen, "candidate-comparison.csv").catch((reason) => setError(reason.message))}>
+              <Download size={16} />
+              <span className="export-label-full">Export CSV</span>
+              <span className="export-label-compact">CSV</span>
+            </button>
+          </div>
         </div>
         <PageHeading eyebrow="SCREENING RESULTS" title={jobTitle || "Candidate comparison"} description={`${screen.candidates.length} candidates evaluated against the same role. Results support human review; no candidate is automatically rejected.`} />
         {error && <Alert onDismiss={() => setError("")}>{error}</Alert>}
@@ -705,7 +732,7 @@ function Screener() {
         <AnimatePresence mode="wait">
         {selectedCandidate && <motion.section className="candidate-detail" key={selectedCandidate.rank} initial={{ opacity: 0, height: 0, y: 12 }} animate={{ opacity: 1, height: "auto", y: 0 }} exit={{ opacity: 0, height: 0, y: -8 }} transition={{ duration: .28 }}>
           <div className="candidate-detail-heading"><div><Eyebrow>DETAILED EVALUATION · RANK #{selectedCandidate.rank}</Eyebrow><h2>{selectedCandidate.candidate.name}</h2></div><button className="icon-action" onClick={() => setSelectedCandidate(null)} aria-label="Close candidate details"><X size={18} /></button></div>
-          <div className="candidate-detail-grid"><div><SkillGroup title="Matched skills" items={selectedCandidate.matched_skills} tone="match" /><div className="detail-gap"><SkillGroup title="Missing required" items={selectedCandidate.missing_skills} tone="gap" /></div></div><div className="candidate-evidence"><strong>Resume evidence</strong>{selectedCandidate.evidence.map((item, index) => <div className="candidate-evidence-item" key={`${item.requirement}-${index}`}><b>{item.requirement}</b><EvidenceExcerpts item={item} /></div>)}</div></div>
+          <div className="candidate-detail-grid"><div><SkillGroup title="Matched skills" items={selectedCandidate.matched_skills} tone="match" /><div className="detail-gap"><SkillGroup title="Missing required" items={selectedCandidate.missing_skills} tone="gap" delay={.07} /></div></div><div className="candidate-evidence"><strong>Resume evidence</strong>{selectedCandidate.evidence.map((item, index) => <div className="candidate-evidence-item" key={`${item.requirement}-${index}`}><b>{item.requirement}</b><EvidenceExcerpts item={item} /></div>)}</div></div>
         </motion.section>}
         </AnimatePresence>
         <div className="table-tools"><label className="search-field"><Search size={16} /><input placeholder="Find a candidate" value={query} onChange={(event) => setQuery(event.target.value)} /></label><span>{candidates.length} of {screen.candidates.length} shown</span></div>
@@ -782,7 +809,13 @@ function Screener() {
             <p className="upload-count"><Users size={17} /> {resumes.length} resume{resumes.length === 1 ? "" : "s"} in this screening</p>
           </FormSection>
         </div>
-        <aside className="weight-panel">
+        <motion.aside
+          className="weight-panel"
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: .12 }}
+          transition={{ duration: reduceMotion ? 0 : .42, delay: reduceMotion ? 0 : .12 }}
+        >
           <div className="weight-panel-header"><span>03 / SCORING MODEL</span><h2>Set the emphasis.</h2><p>Adjust how much each category contributes. All weights must total 100%.</p></div>
           <div className="weight-controls">{WEIGHT_LABELS.map(([key, label]) => (
             <label className="weight-control" key={key}>
@@ -792,12 +825,12 @@ function Screener() {
           ))}</div>
           <button type="button" className="reset-weights" onClick={() => setWeights(DEFAULT_WEIGHTS)}>Restore recommended weights</button>
           <div className={`weight-total ${totalWeight === 100 ? "total-valid" : "total-invalid"}`}><div><span>Total weight</span><strong>{totalWeight}%</strong></div><div className="total-track"><i style={{ width: `${Math.min(totalWeight, 100)}%` }} /></div>{totalWeight !== 100 && <small>Adjust categories to reach 100%.</small>}</div>
-          <button className="button button-primary button-wide screen-submit" type="submit" disabled={loading || uploadingJob || totalWeight !== 100}>
+          <button className={`button button-primary button-wide screen-submit ${loading ? "is-loading" : ""}`} type="submit" disabled={loading || uploadingJob || totalWeight !== 100}>
             {loading ? <><LoaderCircle className="spin" size={17} /> Evaluating {resumes.length} resumes</> : <>Screen candidates <ArrowRight size={17} /></>}
           </button>
           {loading && <div className="screening-progress"><span className="progress-pulse" /><span>Parsing resumes and comparing role evidence…</span></div>}
           <p className="form-footnote">Rankings show document alignment—not candidate worth or hiring decisions.</p>
-        </aside>
+        </motion.aside>
       </form>
     </div>
   );
