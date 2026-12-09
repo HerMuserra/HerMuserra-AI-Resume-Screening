@@ -10,13 +10,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.core.config import MAX_UPLOAD_BYTES, REPORT_DIR, UPLOAD_DIR
+from app.core.config import CORS_ORIGINS, MAX_UPLOAD_BYTES, REPORT_DIR, UPLOAD_DIR
 from app.database.database import SessionLocal, SessionRecord
 from app.services.intelligence import analyze_job, evaluate_resume, parse_document
 from app.services.reports import create_comparison_csv, create_pdf
 
 app = FastAPI(title="Rizzume Resume Intelligence API", version="1.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 ALLOWED = {".pdf", ".docx", ".txt"}
 

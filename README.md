@@ -25,8 +25,11 @@ Rizzume is a local resume intelligence application for HerMuserra. It provides a
 
 ```powershell
 cd backend
-.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+$port = if ($env:PORT) { $env:PORT } else { "8000" }
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port $port
 ```
+
+The backend reads `CORS_ORIGINS` (comma-separated), `DATABASE_URL`, `UPLOAD_DIR`, and `REPORT_DIR` from the environment. Unset variables retain the local CORS, SQLite, and storage defaults. See [.env.example](.env.example).
 
 ## Start the frontend
 
@@ -36,6 +39,12 @@ npm run dev
 ```
 
 Open the Vite URL, normally `http://localhost:5173`.
+
+## Deploy the backend to Render
+
+The root [render.yaml](render.yaml) deploys the FastAPI service from `backend/`, starts Uvicorn on Render's assigned `PORT`, and mounts a 1 GB persistent disk at `/var/data`. Set `CORS_ORIGINS` in Render to the exact frontend origin(s), separated by commas (for example, `https://your-frontend.example.com`).
+
+SQLite, uploaded documents, and generated reports are configured to live on that disk. Keep `DATABASE_URL`, `UPLOAD_DIR`, and `REPORT_DIR` pointed inside `/var/data`; files stored outside the mounted disk can be lost when an instance is replaced or redeployed. The included persistent disk requires a paid Render web-service plan and disk charges. SQLite and a single disk are intended for one service instance; use a managed database and shared object storage if you later need multiple instances.
 
 ## Tests
 
