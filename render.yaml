@@ -1,21 +1,15 @@
+
 services:
   - type: web
     name: rizzume-api
     runtime: python
-    plan: starter
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    disk:
-      name: rizzume-data
-      mountPath: /var/data
-      sizeGB: 1
+    healthCheckPath: /api/health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
       - key: CORS_ORIGINS
-        sync: false
-      - key: DATABASE_URL
-        value: sqlite:////var/data/rizzume.db
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
-      - key: REPORT_DIR
-        value: /var/data/reports
+        value: http://localhost:5173
