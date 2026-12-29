@@ -1,32 +1,34 @@
-# React + TypeScript + Vite
+# Rizzumé frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion and React Router. Google Sans Flex is self-hosted through `@fontsource/google-sans-flex`, so the interface does not depend on an external font request.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Start the FastAPI backend from the repository root, then install and start the frontend:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The Vite server binds to `0.0.0.0` and proxies `/api` to `http://127.0.0.1:8000` by default. Set `VITE_API_PROXY_TARGET` to use a different backend. For a deployed same-origin API, leave `VITE_API_BASE_URL` blank; set it only when the API is hosted on another origin.
+
+## Routes
+
+- `/` — product overview
+- `/analyze` — individual resume-to-role analysis
+- `/job` — job description analysis
+- `/screen` — batch candidate screening and comparison
+- `/dashboard` — recent workspace activity
+- `/history` — searchable saved sessions
+- `/history/:sessionId` — saved individual or screening report with exports
+
+All document processing, guest authentication, history ownership and report generation remain in the existing FastAPI backend. The frontend does not use mock analysis data or paid API dependencies.
+
+## Checks
+
+```sh
+npm run lint
+npm run build
+```
