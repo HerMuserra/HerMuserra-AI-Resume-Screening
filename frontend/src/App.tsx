@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +14,60 @@ import {
 import { BrandLockup } from "./components/Brand";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
+const GUEST_TOKEN_KEY = "rizzume_guest_token";
+
+let guestTokenPromise: Promise<string> | null = null;
+
+async function getGuestToken(): Promise<string> {
+  const existingToken = localStorage.getItem(GUEST_TOKEN_KEY);
+
+  if (existingToken) {
+    return existingToken;
+  }
+
+  if (!guestTokenPromise) {
+    guestTokenPromise = (async () => {
+      const response = await fetch(`${API}/api/guest/session`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not create your guest session. Please try again.");
+      }
+
+      const data = await response.json();
+
+      if (!data.token || data.token_type !== "bearer") {
+        throw new Error("The server returned an invalid guest session.");
+      }
+
+      localStorage.setItem(GUEST_TOKEN_KEY, data.token);
+
+      return data.token as string;
+    })().finally(() => {
+      guestTokenPromise = null;
+    });
+  }
+
+  return guestTokenPromise;
+}
+
+async function apiFetch(
+  path: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  const token = await getGuestToken();
+
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+
+  return fetch(`${API}${path}`, {
+    ...options,
+    headers,
+  });
+}
+
 type UploadedResume = { file: File; text: string; status: "uploading" | "ready" | "error" } | null;
 type EvidenceExcerpt = { text: string; section: string | null };
 type EvidenceItem = {
@@ -73,15 +128,17 @@ function EvidenceExcerpts({ item }: { item: EvidenceItem }) {
 }
 
 async function downloadReport(path: string, payload: unknown, filename: string) {
-  const response = await fetch(`${API}${path}`, {
+  const response = await apiFetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.detail || "Report generation failed.");
   }
+
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -478,7 +535,7 @@ function Analyzer() {
     setResume({ file, text: "", status: "uploading" });
     const form = new FormData(); form.append("file", file);
     try {
-      const response = await fetch(`${API}/api/upload/resume`, { method: "POST", body: form });
+      const response = await apiFetch("/api/upload/resume", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Resume upload failed.");
       setResume((current) => current?.file === file ? { ...current, text: data.text, status: "ready" } : current);
@@ -489,11 +546,12 @@ function Analyzer() {
     }
     finally { setUploading(""); }
   };
+
   const uploadJob = async (files: File[]) => {
     setError(""); setUploadNotice(""); setUploading("job");
     const form = new FormData(); form.append("file", files[0]); form.append("job_title", jobTitle); form.append("company", company);
     try {
-      const response = await fetch(`${API}/api/upload/job`, { method: "POST", body: form });
+      const response = await apiFetch("/api/upload/job", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Job description upload failed.");
       setJobText(data.text); setJobFile(data.filename);
@@ -501,13 +559,14 @@ function Analyzer() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Job description upload failed."); }
     finally { setUploading(""); }
   };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!resume || !jobText.trim()) { setError("Add your resume and a job description to continue."); return; }
     if (resume.status !== "ready" || !resume.text.trim()) { setError("Wait for the resume to finish uploading before starting the analysis."); return; }
     setLoading(true); setError("");
     try {
-      const response = await fetch(`${API}/api/analyze/individual`, {
+      const response = await apiFetch("/api/analyze/individual", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume_text: resume.text, job_text: jobText, job_title: jobTitle, company }),
       });
@@ -517,11 +576,25 @@ function Analyzer() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Analysis failed."); }
     finally { setLoading(false); }
   };
+
   const exportPdf = async () => {
+    if (!analysis?.session_id) {
+      setError("The analysis session ID is missing. Please run the analysis again.");
+      return;
+    }
+
     setReporting(true);
-    try { await downloadReport("/api/report/pdf", analysis, "resume-analysis.pdf"); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Report generation failed."); }
-    finally { setReporting(false); }
+    try {
+      await downloadReport(
+        "/api/report/pdf",
+        { session_id: analysis.session_id },
+        "resume-analysis.pdf"
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Report generation failed.");
+    } finally {
+      setReporting(false);
+    }
   };
 
   if (analysis) {
@@ -656,7 +729,7 @@ function Screener() {
     setError(""); setUploadingJob(true);
     const form = new FormData(); form.append("file", files[0]); form.append("job_title", jobTitle); form.append("company", company);
     try {
-      const response = await fetch(`${API}/api/upload/job`, { method: "POST", body: form });
+      const response = await apiFetch("/api/upload/job", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Job description upload failed.");
       setJobText(data.text);
@@ -673,7 +746,7 @@ function Screener() {
     form.append("job_text", jobText); form.append("job_title", jobTitle); form.append("company", company); form.append("weights_json", JSON.stringify(weights));
     resumes.forEach((file) => form.append("files", file));
     try {
-      const response = await fetch(`${API}/api/screen`, { method: "POST", body: form });
+      const response = await apiFetch("/api/screen", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Candidate screening failed.");
       setScreen(data);
@@ -696,13 +769,35 @@ function Screener() {
     else { setSortKey(key); setSortDirection(key === "rank" ? "asc" : "desc"); }
   };
   const sortIcon = (key: typeof sortKey) => sortKey !== key ? null : sortDirection === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />;
+
   const exportPdf = async () => {
     const candidate = selectedCandidate || candidates[0];
-    if (!candidate) { setError("There are no candidate results to export."); return; }
+
+    if (!candidate) {
+      setError("There are no candidate results to export.");
+      return;
+    }
+
+    if (!screen?.session_id) {
+      setError("The screening session ID is missing. Please run the screening again.");
+      return;
+    }
+
     setReporting(true);
-    try { await downloadReport("/api/report/pdf", { result: candidate }, "candidate-evaluation.pdf"); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Report generation failed."); }
-    finally { setReporting(false); }
+    try {
+      await downloadReport(
+        "/api/report/pdf",
+        {
+          session_id: screen.session_id,
+          candidate_rank: candidate.rank,
+        },
+        "candidate-evaluation.pdf"
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Report generation failed.");
+    } finally {
+      setReporting(false);
+    }
   };
 
   if (screen) {
@@ -715,12 +810,32 @@ function Screener() {
               <span className="export-label-full">{reporting ? "Preparing report" : "Candidate PDF"}</span>
               <span className="export-label-compact">PDF</span>
             </button>
-            <button className="button button-secondary export-action" aria-label="Download JSON" onClick={() => downloadReport("/api/report/json", screen, "screening.json").catch((reason) => setError(reason.message))}>
+            <button
+              className="button button-secondary export-action"
+              aria-label="Download JSON"
+              onClick={() =>
+                downloadReport(
+                  "/api/report/json",
+                  { session_id: screen.session_id },
+                  "screening.json"
+                ).catch((reason) => setError(reason instanceof Error ? reason.message : "Report generation failed."))
+              }
+            >
               <Download size={16} />
               <span className="export-label-full">JSON</span>
               <span className="export-label-compact">JSON</span>
             </button>
-            <button className="button button-primary export-action" aria-label="Export CSV" onClick={() => downloadReport("/api/report/csv", screen, "candidate-comparison.csv").catch((reason) => setError(reason.message))}>
+            <button
+              className="button button-primary export-action"
+              aria-label="Export CSV"
+              onClick={() =>
+                downloadReport(
+                  "/api/report/csv",
+                  { session_id: screen.session_id },
+                  "candidate-comparison.csv"
+                ).catch((reason) => setError(reason instanceof Error ? reason.message : "Report generation failed."))
+              }
+            >
               <Download size={16} />
               <span className="export-label-full">Export CSV</span>
               <span className="export-label-compact">CSV</span>
@@ -847,12 +962,14 @@ function Dashboard() {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
-    fetch(`${API}/api/history`).then(async (response) => {
+    apiFetch("/api/history").then(async (response) => {
       if (!response.ok) throw new Error("Could not load workspace activity.");
       setHistory(await response.json());
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Could not load activity.")).finally(() => setLoading(false));
   }, []);
+
   const individuals = history.filter((item) => item.workflow_type === "individual");
   const screenings = history.filter((item) => item.workflow_type === "recruiter");
 
@@ -868,7 +985,7 @@ function Dashboard() {
         </div>}
         <section className="history-section">
           <div className="section-title-row"><div><Eyebrow>RECENT ACTIVITY</Eyebrow><h2>Your saved sessions</h2></div><Link className="subtle-link" to="/history">View full history <ArrowRight size={15} /></Link></div>
-              {history.length ? <SessionList sessions={history.slice(0, 6)} /> : !error && <EmptyState title="Nothing here yet." text="Your completed resume analyses and candidate screenings will appear here." />}
+          {history.length ? <SessionList sessions={history.slice(0, 6)} /> : !error && <EmptyState title="Nothing here yet." text="Your completed resume analyses and candidate screenings will appear here." />}
         </section>
       </>}
     </div>
@@ -900,9 +1017,11 @@ function HistoryPage() {
   const [selected, setSelected] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
-    fetch(`${API}/api/history`)
+
+    apiFetch("/api/history")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load session history.");
         const sessions = await response.json();
@@ -910,23 +1029,27 @@ function HistoryPage() {
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load session history."); })
       .finally(() => { if (active) setLoading(false); });
+
     return () => { active = false; };
   }, []);
+
   const remove = async (id: string) => {
     try {
-      const response = await fetch(`${API}/api/history/${id}`, { method: "DELETE" });
+      const response = await apiFetch(`/api/history/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error((await response.json()).detail || "Could not delete this session.");
       setHistory((items) => items.filter((item) => item.id !== id));
       if (selected?.session_id === id) setSelected(null);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not delete this session."); }
   };
+
   const open = async (id: string) => {
     try {
-      const response = await fetch(`${API}/api/history/${id}`);
+      const response = await apiFetch(`/api/history/${id}`);
       if (!response.ok) throw new Error((await response.json()).detail || "Could not open this session.");
       setSelected(await response.json());
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not open this session."); }
   };
+
   return (
     <div className="workspace-page">
       <PageHeading eyebrow="YOUR WORKSPACE" title="History, not clutter." description="Open a past session or remove it from your local history." />
